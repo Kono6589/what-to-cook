@@ -58,51 +58,67 @@ export default async function handler(req, res) {
 Вхідні дані:
 ${source.trim()}${fetchedSnippet}`;
 
-  const modelsToTry = [
-    'gemini-2.5-flash',
-    'gemini-2.0-flash',
-    'gemini-1.5-flash'
-  ];
+  try {
+    // 1. Отримуємо список моделей, доступних для ключа
+    const listRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+    );
+    const listData = await listRes.json();
 
-  let lastError = 'AI parse error';
-
-  for (const model of modelsToTry) {
-    try {
-      const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              responseMimeType: 'application/json'
-            }
-          })
-        }
-      );
-
-      const geminiData = await geminiRes.json();
-
-      if (!geminiRes.ok) {
-        lastError = geminiData?.error?.message || `HTTP ${geminiRes.status}`;
-        continue;
-      }
-
-      const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-      const parsed = JSON.parse(cleaned);
-
-      if (!parsed.title) {
-        lastError = 'Could not extract recipe title';
-        continue;
-      }
-
-      return res.status(200).json(parsed);
-    } catch (err) {
-      lastError = err.message || 'AI parse error';
+    if (!listRes.ok) {
+      return res.status(listRes.status).json({
+        error: listData?.error?.message || 'Failed to list Gemini models'
+      });
     }
-  }
 
-  return res.status(500).json({ error: lastError });
+    const models = Array.isArray(listData.models) ? listData.models : [];
+    const supported = models.filter(
+      m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent')
+    );
+
+    // Пріоритет: спочатку flash-моделі, потім будь-яка доступна generateContent-модель
+    const preferred =
+      supported.find(m => /flash/i.test(m.name)) ||
+      supported[0];
+
+    if (!preferred?.name) {
+      return res.status(404).json({ error: 'No Gemini model with generateContent found for this API key' });
+    }
+
+    const modelPath = preferred.name.startsWith('models/') ? preferred.name : `models/${preferred.name}`;
+
+    // 2. Викликаємо знайдену модель
+    const geminiRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/${modelPath}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: 'application/json'
+          }
+        })
+      }
+    );
+
+    const geminiData = await geminiRes.json();
+    if (!geminiRes.ok) {
+      return res.status(geminiRes.status).json({
+        error: geminiData?.error?.message || 'Gemini API request failed'
+      });
+    }
+
+    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+    const parsed = JSON.parse(cleaned);
+
+    if (!parsed.title) {
+      return res.status(422).json({ error: 'Could not extract recipe title' });
+    }
+
+    return res.status(200).json(parsed);
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'AI parse error' });
+  }
 }
