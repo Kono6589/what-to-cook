@@ -58,38 +58,51 @@ export default async function handler(req, res) {
 Вхідні дані:
 ${source.trim()}${fetchedSnippet}`;
 
-  try {
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json'
-          }
-        })
+  const modelsToTry = [
+    'gemini-2.5-flash',
+    'gemini-2.0-flash',
+    'gemini-1.5-flash'
+  ];
+
+  let lastError = 'AI parse error';
+
+  for (const model of modelsToTry) {
+    try {
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: 'application/json'
+            }
+          })
+        }
+      );
+
+      const geminiData = await geminiRes.json();
+
+      if (!geminiRes.ok) {
+        lastError = geminiData?.error?.message || `HTTP ${geminiRes.status}`;
+        continue;
       }
-    );
 
-    const geminiData = await geminiRes.json();
-    if (!geminiRes.ok) {
-      return res.status(geminiRes.status).json({
-        error: geminiData?.error?.message || 'Gemini API request failed'
-      });
+      const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+      const parsed = JSON.parse(cleaned);
+
+      if (!parsed.title) {
+        lastError = 'Could not extract recipe title';
+        continue;
+      }
+
+      return res.status(200).json(parsed);
+    } catch (err) {
+      lastError = err.message || 'AI parse error';
     }
-
-    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-    const parsed = JSON.parse(cleaned);
-
-    if (!parsed.title) {
-      return res.status(422).json({ error: 'Could not extract recipe title' });
-    }
-
-    return res.status(200).json(parsed);
-  } catch (err) {
-    return res.status(500).json({ error: err.message || 'AI parse error' });
   }
+
+  return res.status(500).json({ error: lastError });
 }
