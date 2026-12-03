@@ -2,35 +2,71 @@
 <html lang="uk">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Що приготувати? — Сімейна кухня</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #FAF7F2;
+      --bg: #FAF6F0;
+      --bg-elevated: #FFFDF9;
       --surface: #FFFFFF;
-      --surface-soft: #F3ECE1;
-      --text: #2B2118;
-      --text-muted: #7A6B5D;
-      --accent: #E06D3B;
-      --accent-dark: #C45627;
-      --accent-soft: #FCEAE2;
-      --green: #3E8E5A;
-      --green-soft: #E5F4EA;
-      --border: #EAE0D5;
-      --shadow: 0 4px 14px rgba(43, 33, 24, 0.06);
-      --radius: 16px;
+      --surface-soft: #F2E9DC;
+      --text: #241A12;
+      --text-muted: #766556;
+      --accent: #D95D24;
+      --accent-hover: #C24D18;
+      --accent-dark: #A83F10;
+      --accent-soft: #FDE9DF;
+      --green: #2F855A;
+      --green-soft: #E3F5EB;
+      --border: rgba(36, 26, 18, 0.09);
+      --border-strong: rgba(36, 26, 18, 0.16);
+      --shadow-sm: 0 2px 8px rgba(36, 26, 18, 0.04);
+      --shadow: 0 8px 24px rgba(36, 26, 18, 0.07);
+      --shadow-lg: 0 16px 40px rgba(36, 26, 18, 0.14);
+      --radius: 18px;
+      --radius-sm: 12px;
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14110F;
+        --bg-elevated: #1C1815;
+        --surface: #211C18;
+        --surface-soft: #2C2520;
+        --text: #F6EFE6;
+        --text-muted: #B2A292;
+        --accent: #E8733C;
+        --accent-hover: #F2824E;
+        --accent-dark: #FF9664;
+        --accent-soft: rgba(232, 115, 60, 0.16);
+        --green: #48A878;
+        --green-soft: rgba(72, 168, 120, 0.16);
+        --border: rgba(246, 239, 230, 0.09);
+        --border-strong: rgba(246, 239, 230, 0.16);
+        --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+        --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+        --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.55);
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
       margin: 0;
-      padding: 0 0 88px 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
+      padding: 0 0 calc(96px + env(safe-area-inset-bottom)) 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(217, 93, 36, 0.07), transparent 42%),
+        radial-gradient(circle at 92% 8%, rgba(47, 133, 90, 0.05), transparent 38%),
+        var(--bg);
       color: var(--text);
-      line-height: 1.4;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
     }
 
     /* Header */
@@ -38,1331 +74,116 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(250, 247, 242, 0.92);
-      backdrop-filter: blur(10px);
-      padding: 12px 16px;
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
     }
-    .header-title { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+
+    .header-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .room-pill {
       background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 5px 10px;
+      border: 1px solid var(--border-strong);
+      padding: 6px 12px;
       border-radius: 999px;
       font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
+      font-weight: 700;
+      color: var(--text);
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
     }
 
-    .container { padding: 14px 16px; max-width: 600px; margin: 0 auto; }
+    .room-pill:hover { border-color: var(--accent); }
+    .room-pill:active { transform: scale(0.96); }
+
+    .container {
+      padding: 16px;
+      max-width: 620px;
+      margin: 0 auto;
+    }
 
     /* Shared Table Banner */
     .shared-table {
-      background: linear-gradient(135deg, #FFF5EE 0%, #FCE7D8 100%);
-      border: 1px solid #F4D3BE;
+      background: linear-gradient(145deg, var(--accent-soft) 0%, var(--surface) 100%);
+      border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
       border-radius: var(--radius);
-      padding: 14px;
+      padding: 15px 16px;
       margin-bottom: 16px;
       box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
     }
+
+    .shared-table::after {
+      content: '🍽';
+      position: absolute;
+      right: -8px;
+      top: -10px;
+      font-size: 68px;
+      opacity: 0.06;
+      pointer-events: none;
+      transform: rotate(12deg);
+    }
+
     .shared-table-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
-    .shared-table-head h3 { margin: 0; font-size: 15px; font-weight: 800; color: #7C3213; }
-    .shared-table-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .shared-table-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--accent-dark);
+    }
+
+    .shared-table-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     .table-item {
-      background: rgba(255, 255, 255, 0.85);
-      border-radius: 12px;
-      padding: 8px 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
       font-size: 14px;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
     }
-    .table-item-meta { font-size: 11px; color: var(--text-muted); }
+
+    .table-item-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
     .btn-icon {
       border: none;
       background: transparent;
-      color: var(--text-muted);
-      font-size: 16px;
-      cursor: pointer;
-      padding: 4px 6px;
-    }
-
-    /* Search & Filters */
-    .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
-    .input {
-      width: 100%;
-      padding: 11px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      font-size: 14px;
-      color: var(--text);
-      outline: none;
-    }
-    .input:focus { border-color: var(--accent); }
-    .btn-filter {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0 14px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    /* Folders horizontal bar */
-    .folders-bar {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 8px;
-      margin-bottom: 12px;
-      scrollbar-width: none;
-    }
-    .folders-bar::-webkit-scrollbar { display: none; }
-    .folder-chip {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 7px 13px;
-      font-size: 13px;
-      font-weight: 600;
-      white-space: nowrap;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      transition: 0.15s;
-    }
-    .folder-chip.active {
-      background: var(--accent);
-      color: #FFF;
-      border-color: var(--accent);
-    }
-    .folder-chip.add-folder {
-      border-style: dashed;
-      color: var(--accent-dark);
-      background: var(--accent-soft);
-    }
-
-    /* Recipe Cards */
-    .recipe-grid { display: flex; flex-direction: column; gap: 12px; }
-    .recipe-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      box-shadow: var(--shadow);
-      cursor: pointer;
-      transition: transform 0.12s;
-    }
-    .recipe-card:active { transform: scale(0.99); }
-    .recipe-top { display: flex; gap: 12px; align-items: flex-start; }
-    .recipe-emoji {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      background: var(--surface-soft);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 28px;
-      flex-shrink: 0;
-    }
-    .recipe-info { flex: 1; min-width: 0; }
-    .recipe-title { font-size: 16px; font-weight: 700; margin: 0 0 4px 0; }
-    .recipe-desc {
-      font-size: 13px;
-      color: var(--text-muted);
-      margin: 0 0 8px 0;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .recipe-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .tag {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 8px;
-      background: var(--surface-soft);
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-    .tag.author { background: #EEF3FA; color: #3A5A8C; }
-    .recipe-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-
-    /* Buttons */
-    .btn {
-      border: none;
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    .btn-primary { background: var(--accent); color: #FFF; flex: 1; }
-    .btn-primary:active { background: var(--accent-dark); }
-    .btn-secondary { background: var(--surface-soft); color: var(--text); }
-    .btn-green { background: var(--green); color: #FFF; }
-    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
-
-    /* Shopping List */
-    .shop-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-    .dept-group {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px 14px;
-      margin-bottom: 12px;
-    }
-    .dept-title {
-      font-size: 12px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--accent-dark);
-      margin-bottom: 8px;
-    }
-    .shop-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 0;
-      border-bottom: 1px solid var(--border);
-      cursor: pointer;
-    }
-    .shop-item:last-child { border-bottom: none; }
-    .shop-item.checked .shop-name { text-decoration: line-through; color: var(--text-muted); }
-    .checkbox {
-      width: 22px;
-      height: 22px;
-      border-radius: 7px;
-      border: 2px solid var(--accent);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      font-size: 13px;
-      color: #FFF;
-    }
-    .shop-item.checked .checkbox { background: var(--green); border-color: var(--green); }
-    .shop-details { flex: 1; }
-    .shop-name { font-size: 14px; font-weight: 600; }
-    .shop-sub { font-size: 11px; color: var(--text-muted); }
-
-    /* Community / People */
-    .user-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-    .user-left { display: flex; align-items: center; gap: 10px; }
-    .user-ava {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      background: var(--accent-soft);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-    }
-
-    /* Bottom Navigation */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
-      z-index: 30;
-    }
-    .nav-btn {
-      background: none;
-      border: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-muted);
-      cursor: pointer;
-      position: relative;
-      padding: 4px 10px;
-    }
-    .nav-btn.active { color: var(--accent); }
-    .nav-icon { font-size: 20px; }
-    .badge {
-      position: absolute;
-      top: 0;
-      right: 4px;
-      background: var(--accent);
-      color: #FFF;
-      font-size: 10px;
-      font-weight: 800;
-      padding: 1px 5px;
-      border-radius: 999px;
-    }
-
-    /* Modals */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(25, 18, 12, 0.5);
-      z-index: 50;
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: var(--bg);
-      width: 100%;
-      max-width: 600px;
-      max-height: 92vh;
-      overflow-y: auto;
-      border-radius: 22px 22px 0 0;
-      padding: 18px 16px 32px;
-      box-shadow: 0 -8px 30px rgba(0,0,0,0.15);
-    }
-    .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .modal-head h2 { margin: 0; font-size: 18px; }
-    .form-group { margin-bottom: 12px; }
-    .label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; }
-    .ing-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 6px; margin-bottom: 6px; }
-    .ai-box {
-      background: linear-gradient(135deg, #F3EEFF 0%, #EAE4FF 100%);
-      border: 1px solid #D4C8FF;
-      border-radius: 14px;
-      padding: 12px;
-      margin-bottom: 14px;
-    }
-    .ai-box-title { font-size: 13px; font-weight: 800; color: #4A2FA8; margin-bottom: 6px; }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      top: 66px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #2B2118;
-      color: #FFF;
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      z-index: 100;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s;
-      white-space: nowrap;
-      max-width: 92vw;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .toast.show { opacity: 1; }
-    .hidden { display: none !important; }
-    .empty-state { text-align: center; padding: 28px 16px; color: var(--text-muted); font-size: 14px; }
-  </style>
-</head>
-<body>
-
-  <div id="toast" class="toast"></div>
-
-  <!-- Header -->
-  <header class="header">
-    <div class="header-title">🍳 Що приготувати?</div>
-    <button class="room-pill" onclick="openRoomModal()">
-      <span>👨‍👩‍👧‍👦</span>
-      <span id="roomNameDisplay">Наша кухня</span>
-    </button>
-  </header>
-
-  <!-- TAB 1: RECIPES & SHARED TABLE -->
-  <main id="tab-recipes" class="container">
-    <!-- Shared Table -->
-    <section class="shared-table">
-      <div class="shared-table-head">
-        <h3>🍽 Спільний стіл сьогодні</h3>
-        <span id="tableCountBadge" class="tag">0 страв</span>
-      </div>
-      <div id="sharedTableList" class="shared-table-list">
-        <div class="table-item-meta">Поки порожньо. Оберіть страву нижче — і продукти одразу летять у покупки!</div>
-      </div>
-    </section>
-
-    <!-- Search & Filter -->
-    <div class="search-row">
-      <input id="searchInput" class="input" type="search" placeholder="Пошук страви або інгредієнта..." oninput="renderRecipes()" />
-      <select id="timeFilter" class="btn-filter" onchange="renderRecipes()">
-        <option value="all">⏱ Усі</option>
-        <option value="20">до 20 хв</option>
-        <option value="45">до 45 хв</option>
-        <option value="999">45+ хв</option>
-      </select>
-    </div>
-
-    <!-- Folders -->
-    <div id="foldersBar" class="folders-bar"></div>
-
-    <!-- Recipe Feed -->
-    <div id="recipesList" class="recipe-grid"></div>
-  </main>
-
-  <!-- TAB 2: SHOPPING LIST -->
-  <main id="tab-shopping" class="container hidden">
-    <div class="shop-header">
-      <div>
-        <h2 style="margin:0;font-size:19px;">🛒 Список покупок</h2>
-        <div style="font-size:12px;color:var(--text-muted);">Синхронізується з родиною в реальному часі</div>
-      </div>
-      <button class="btn btn-secondary btn-sm" onclick="clearCheckedShopping()">Прибрати куплене</button>
-    </div>
-
-    <!-- Quick add product -->
-    <div class="search-row">
-      <input id="quickShopName" class="input" placeholder="Додати товар вручну (напр. Хліб)..." />
-      <input id="quickShopQty" class="input" style="max-width:90px;" placeholder="1 шт" />
-      <button class="btn btn-primary" style="flex:0;" onclick="addManualShoppingItem()">+</button>
-    </div>
-
-    <div id="shoppingContainer"></div>
-  </main>
-
-  <!-- TAB 3: PEOPLE / COMMUNITY -->
-  <main id="tab-people" class="container hidden">
-    <h2 style="margin:0 0 4px 0;font-size:19px;">👥 Кулінарна спільнота</h2>
-    <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">
-      Знаходьте друзів, дивіться їхні папки рецептів або запросіть у «Спільну кухню».
-    </div>
-
-    <div class="search-row">
-      <input id="userSearchInput" class="input" placeholder="Пошук за ім'ям або @username..." oninput="renderUsers()" />
-    </div>
-
-    <div id="usersList"></div>
-  </main>
-
-  <!-- Bottom Navigation -->
-  <nav class="bottom-nav">
-    <button class="nav-btn active" id="nav-recipes" onclick="switchTab('recipes')">
-      <span class="nav-icon">📖</span>
-      <span>Рецепти</span>
-    </button>
-    <button class="nav-btn" id="nav-create" onclick="openCreateModal()">
-      <span class="nav-icon">➕</span>
-      <span>Додати</span>
-    </button>
-    <button class="nav-btn" id="nav-shopping" onclick="switchTab('shopping')">
-      <span class="nav-icon">🛒</span>
-      <span>Покупки</span>
-      <span id="shopBadge" class="badge hidden">0</span>
-    </button>
-    <button class="nav-btn" id="nav-people" onclick="switchTab('people')">
-      <span class="nav-icon">👥</span>
-      <span>Люди</span>
-    </button>
-  </nav>
-
-  <!-- MODAL: RECIPE DETAILS -->
-  <div id="recipeModal" class="modal-backdrop" onclick="closeModalOnBg(event, 'recipeModal')">
-    <div class="modal" id="recipeModalContent"></div>
-  </div>
-
-  <!-- MODAL: CREATE RECIPE + AI IMPORT -->
-  <div id="createModal" class="modal-backdrop" onclick="closeModalOnBg(event, 'createModal')">
-    <div class="modal">
-      <div class="modal-head">
-        <h2>✨ Нова страва</h2>
-        <button class="btn-icon" onclick="closeModal('createModal')">✕</button>
-      </div>
-
-      <!-- AI TikTok / Reels Import Box -->
-      <div class="ai-box">
-        <div class="ai-box-title">⚡ ШІ-імпорт із TikTok / Reels / опису відео</div>
-        <div style="font-size:12px;color:#5B4B8A;margin-bottom:8px;">
-          Вставте посилання на відео або скопійований текст/опис рецепта — ШІ сам розкладе інгредієнти та кроки:
-        </div>
-        <textarea id="aiSourceInput" class="input" rows="2" placeholder="Посилання https://vm.tiktok.com/... або текст опису відео..."></textarea>
-        <button class="btn btn-primary btn-sm" style="margin-top:8px;width:100%;background:#5B3CC4;" onclick="runAiImport()">
-          🪄 Розпізнати рецепт через ШІ
-        </button>
-      </div>
-
-      <div class="form-group">
-        <label class="label">Назва страви *</label>
-        <input id="newTitle" class="input" placeholder="Наприклад: Сирники з родзинками" />
-      </div>
-
-      <div style="display:grid;grid-template-columns:80px 1fr 1fr;gap:8px;" class="form-group">
-        <div>
-          <label class="label">Емодзі</label>
-          <input id="newEmoji" class="input" value="🍲" style="text-align:center;" />
-        </div>
-        <div>
-          <label class="label">Час (хв)</label>
-          <input id="newTime" class="input" type="number" value="30" />
-        </div>
-        <div>
-          <label class="label">Порцій</label>
-          <input id="newServings" class="input" type="number" value="2" />
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label class="label">Короткий опис</label>
-        <input id="newDesc" class="input" placeholder="Ніжні, швидкі, ідеально на сніданок..." />
-      </div>
-
-      <div class="form-group">
-        <label class="label">Додати у папки (можна кілька)</label>
-        <div id="newRecipeFoldersCheckboxes" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
-      </div>
-
-      <div class="form-group">
-        <label class="label">Інгредієнти (для авто-списку покупок)</label>
-        <div id="ingredientsInputs"></div>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="addIngredientRow()">+ Додати інгредієнт</button>
-      </div>
-
-      <div class="form-group">
-        <label class="label">Кроки приготування (кожен крок з нового рядка)</label>
-        <textarea id="newSteps" class="input" rows="4" placeholder="1. Змішати сир з яйцем та цукром&#10;2. Сформувати сирники&#10;3. Обсмажити по 3 хв з кожного боку"></textarea>
-      </div>
-
-      <div class="form-group" style="display:flex;align-items:center;gap:8px;">
-        <input type="checkbox" id="newIsPublic" checked style="width:18px;height:18px;" />
-        <label for="newIsPublic" style="font-size:13px;font-weight:600;">🌍 Опублікувати для всіх користувачів додатка</label>
-      </div>
-
-      <button class="btn btn-primary" style="width:100%;" onclick="saveNewRecipe()">Зберегти страву</button>
-    </div>
-  </div>
-
-  <!-- MODAL: CREATE FOLDER -->
-  <div id="folderModal" class="modal-backdrop" onclick="closeModalOnBg(event, 'folderModal')">
-    <div class="modal">
-      <div class="modal-head">
-        <h2>📁 Нова папка рецептів</h2>
-        <button class="btn-icon" onclick="closeModal('folderModal')">✕</button>
-      </div>
-      <div style="display:grid;grid-template-columns:70px 1fr;gap:8px;" class="form-group">
-        <input id="folderEmoji" class="input" value="🍰" style="text-align:center;" />
-        <input id="folderTitle" class="input" placeholder="Назва (напр. Торти, Десерти, Мангал)" />
-      </div>
-      <button class="btn btn-primary" style="width:100%;" onclick="createFolder()">Створити папку</button>
-    </div>
-  </div>
-
-  <!-- MODAL: SHARED KITCHEN ROOM -->
-  <div id="roomModal" class="modal-backdrop" onclick="closeModalOnBg(event, 'roomModal')">
-    <div class="modal">
-      <div class="modal-head">
-        <h2>👨‍👩‍👧‍👦 Спільна кухня</h2>
-        <button class="btn-icon" onclick="closeModal('roomModal')">✕</button>
-      </div>
-      <p style="font-size:13px;color:var(--text-muted);margin-top:0;">
-        Поділіться кодом кімнати з дружиною або друзями, щоб мати спільний стіл на сьогодні та один список покупок:
-      </p>
-      <div style="background:var(--surface-soft);padding:12px;border-radius:12px;text-align:center;margin-bottom:14px;">
-        <div style="font-size:11px;color:var(--text-muted);">Ваш код кімнати:</div>
-        <div id="myInviteCode" style="font-size:22px;font-weight:900;letter-spacing:2px;margin:4px 0;">—</div>
-        <button class="btn btn-secondary btn-sm" onclick="copyInviteCode()">📋 Скопіювати код</button>
-      </div>
-      <div class="form-group">
-        <label class="label">Приєднатися до іншої кухні за кодом</label>
-        <div class="search-row">
-          <input id="joinCodeInput" class="input" placeholder="Введіть код (напр. COOK-742)" />
-          <button class="btn btn-primary" style="flex:0;" onclick="joinRoomByCode()">Увійти</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    // ==========================================
-    // 1. НАЛАШТУВАННЯ SUPABASE
-    // ==========================================
-    const SUPABASE_URL = 'https://aosamjhnmgajajmsphec.supabase.co';
-    // Якщо в Supabase у Legacy API keys є ключ anon (eyJ...), краще вказати його тут
-    const SUPABASE_KEY = 'sb_publishable_MSNCtTFX1NExxr3SH6FXYg_DwCHYW7-';
-
-    const AI_BACKEND_URL = '';
-
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    // ==========================================
-    // 2. СТАН ДОДАТКА ТА КОРИСТУВАЧ TELEGRAM
-    // ==========================================
-    const tg = window.Telegram?.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-    }
-
-    const tgUser = tg?.initDataUnsafe?.user;
-    const currentUser = {
-      telegram_id: tgUser?.id || 100001,
-      first_name: tgUser?.first_name || 'Богдан',
-      username: tgUser?.username || 'bogdan_cook',
-      avatar_emoji: '👨‍🍳'
-    };
-
-    let state = {
-      room: null,
-      folders: [],
-      activeFolderId: 'all',
-      recipes: [],
-      recipeFolders: [],
-      mealPlan: [],
-      shoppingList: [],
-      users: [],
-      followingIds: new Set()
-    };
-
-    const STARTER_RECIPES = [
-      {
-        author_id: currentUser.telegram_id,
-        author_name: 'Сімейна класика',
-        title: 'Паста Карбонара за 20 хвилин',
-        description: 'Ніжний соус із жовтків, пармезану та хрусткого бекону без вершків.',
-        emoji: '🍝',
-        category: 'dinner',
-        cook_time_min: 20,
-        base_servings: 2,
-        is_public: true,
-        ingredients: [
-          { name: 'Спагеті', amount: 250, unit: 'г', dept: 'Бакалія' },
-          { name: 'Бекон або грудинка', amount: 150, unit: 'г', dept: 'М’ясо та ковбаси' },
-          { name: 'Яйця (жовтки)', amount: 3, unit: 'шт', dept: 'Молочне та яйця' },
-          { name: 'Сир Пармезан', amount: 60, unit: 'г', dept: 'Молочне та яйця' }
-        ],
-        steps: [
-          'Відваріть спагеті у підсоленій воді до стану al dente, залишивши пів склянки води з пасти.',
-          'Обсмажте нарізаний бекон на сухій сковороді до золотистої скоринки.',
-          'Збийте жовтки з тертим пармезаном і чорним перцем.',
-          'Зніміть сковороду з вогню, додайте гарячу пасту, трохи води з-під неї та яєчно-сирний соус. Швидко перемішайте.'
-        ]
-      },
-      {
-        author_id: currentUser.telegram_id,
-        author_name: 'Сімейна класика',
-        title: 'Домашній Медовик без розкачування',
-        description: 'М’які медові коржі на сковороді або деку зі сметанним кремом.',
-        emoji: '🍰',
-        category: 'dessert',
-        cook_time_min: 45,
-        base_servings: 6,
-        is_public: true,
-        ingredients: [
-          { name: 'Мед', amount: 100, unit: 'г', dept: 'Бакалія' },
-          { name: 'Вершкове масло', amount: 100, unit: 'г', dept: 'Молочне та яйця' },
-          { name: 'Яйця', amount: 2, unit: 'шт', dept: 'Молочне та яйця' },
-          { name: 'Борошно', amount: 220, unit: 'г', dept: 'Бакалія' },
-          { name: 'Сметана 20%', amount: 400, unit: 'г', dept: 'Молочне та яйця' },
-          { name: 'Цукрова пудра', amount: 100, unit: 'г', dept: 'Бакалія' }
-        ],
-        steps: [
-          'Розтопіть мед із маслом, додайте соду, перемішайте до піни й остудіть.',
-          'Вбийте яйця, всипте борошно та замісіть тісто консистенції густої сметани.',
-          'Випечіть 2 коржі по 8–10 хв при 180°C і розріжте кожен навпіл.',
-          'Збийте сметану з цукровою пудрою, перемажте коржі та дайте просочитися 2 години.'
-        ]
-      }
-    ];
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 2600);
-    }
-
-    // ==========================================
-    // 3. ІНІЦІАЛІЗАЦІЯ ТА ЗАВАНТАЖЕННЯ З SUPABASE
-    // ==========================================
-    async function initApp() {
-      if (!SUPABASE_KEY || SUPABASE_KEY.includes('ВСТАВТЕ_СВІЙ')) {
-        showToast('⚠️ Вставте ключ Supabase у код index.html');
-        return;
-      }
-
-      try {
-        const { error: userErr } = await db.from('users').upsert({
-          telegram_id: currentUser.telegram_id,
-          username: currentUser.username,
-          first_name: currentUser.first_name
-        }, { onConflict: 'telegram_id' });
-
-        if (userErr) throw userErr;
-
-        let { data: memberships } = await db
-          .from('room_members')
-          .select('room_id, rooms(*)')
-          .eq('telegram_id', currentUser.telegram_id)
-          .limit(1);
-
-        if (memberships && memberships.length > 0 && memberships[0].rooms) {
-          state.room = memberships[0].rooms;
-        } else {
-          const inviteCode = 'COOK-' + Math.floor(100 + Math.random() * 900);
-          const { data: newRoom, error: roomErr } = await db
-            .from('rooms')
-            .insert({
-              name: `Кухня (${currentUser.first_name})`,
-              invite_code: inviteCode,
-              created_by: currentUser.telegram_id
-            })
-            .select()
-            .single();
-
-          if (roomErr) throw roomErr;
-
-          if (newRoom) {
-            await db.from('room_members').insert({
-              room_id: newRoom.id,
-              telegram_id: currentUser.telegram_id
-            });
-            state.room = newRoom;
-          }
-        }
-
-        if (state.room) {
-          document.getElementById('roomNameDisplay').textContent = state.room.name;
-          document.getElementById('myInviteCode').textContent = state.room.invite_code;
-        }
-
-        await loadAllData();
-        subscribeRealtime();
-      } catch (err) {
-        console.error('Init error:', err);
-        showToast(`Помилка бази: ${err.message || err.code || '401/403'}`);
-      }
-    }
-
-    async function loadAllData() {
-      const [
-        { data: folders },
-        { data: recipes },
-        { data: recipeFolders },
-        { data: mealPlan },
-        { data: shoppingList },
-        { data: users },
-        { data: follows }
-      ] = await Promise.all([
-        db.from('folders').select('*').order('created_at', { ascending: true }),
-        db.from('recipes').select('*').order('created_at', { ascending: false }),
-        db.from('recipe_folders').select('*'),
-        state.room ? db.from('meal_plan').select('*').eq('room_id', state.room.id).order('created_at', { ascending: true }) : { data: [] },
-        state.room ? db.from('shopping_list').select('*').eq('room_id', state.room.id).order('created_at', { ascending: true }) : { data: [] },
-        db.from('users').select('*').order('created_at', { ascending: false }),
-        db.from('follows').select('following_id').eq('follower_id', currentUser.telegram_id)
-      ]);
-
-      if (!recipes || recipes.length === 0) {
-        const { data: inserted } = await db.from('recipes').insert(STARTER_RECIPES).select();
-        state.recipes = inserted || [];
-      } else {
-        state.recipes = recipes;
-      }
-
-      state.folders = folders || [];
-      state.recipeFolders = recipeFolders || [];
-      state.mealPlan = mealPlan || [];
-      state.shoppingList = shoppingList || [];
-      state.users = users || [];
-      state.followingIds = new Set((follows || []).map(f => f.following_id));
-
-      renderFolders();
-      renderRecipes();
-      renderSharedTable();
-      renderShoppingList();
-      renderUsers();
-      updateShopBadge();
-    }
-
-    function subscribeRealtime() {
-      if (!state.room) return;
-      try {
-        db.channel('kitchen-sync-' + state.room.id)
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_plan' }, () => loadAllData())
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_list' }, () => loadAllData())
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'recipes' }, () => loadAllData())
-          .subscribe();
-      } catch (err) {
-        console.warn('Realtime skipped:', err);
-      }
-    }
-
-    // ==========================================
-    // 4. НАВІГАЦІЯ ТА МОДАЛЬНІ ВІКНА
-    // ==========================================
-    function switchTab(tab) {
-      ['recipes', 'shopping', 'people'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
-      });
-    }
-
-    function openModal(id) {
-      document.getElementById(id).classList.add('open');
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.remove('open');
-    }
-
-    function closeModalOnBg(e, id) {
-      if (e.target.id === id) closeModal(id);
-    }
-
-    // ==========================================
-    // 5. ПАПКИ ТА РЕНДЕР РЕЦЕПТІВ
-    // ==========================================
-    function renderFolders() {
-      const bar = document.getElementById('foldersBar');
-      let html = `
-        <button class="folder-chip ${state.activeFolderId === 'all' ? 'active' : ''}" onclick="selectFolder('all')">
-          🍽 Усі (${state.recipes.length})
-        </button>
-        <button class="folder-chip ${state.activeFolderId === 'mine' ? 'active' : ''}" onclick="selectFolder('mine')">
-          ⭐ Мої
-        </button>
-      `;
-
-      state.folders.forEach(f => {
-        const count = state.recipeFolders.filter(rf => rf.folder_id === f.id).length;
-        html += `
-          <button class="folder-chip ${state.activeFolderId === f.id ? 'active' : ''}" onclick="selectFolder('${f.id}')">
-            ${f.emoji || '📁'} ${f.title} (${count})
-          </button>
-        `;
-      });
-
-      html += `<button class="folder-chip add-folder" onclick="openFolderModal()">+ Папка</button>`;
-      bar.innerHTML = html;
-    }
-
-    function selectFolder(id) {
-      state.activeFolderId = id;
-      renderFolders();
-      renderRecipes();
-    }
-
-    function renderRecipes() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const maxTime = document.getElementById('timeFilter').value;
-      const listEl = document.getElementById('recipesList');
-
-      const filtered = state.recipes.filter(r => {
-        if (!r.is_public && Number(r.author_id) !== Number(currentUser.telegram_id)) return false;
-
-        if (state.activeFolderId === 'mine' && Number(r.author_id) !== Number(currentUser.telegram_id)) return false;
-        if (state.activeFolderId !== 'all' && state.activeFolderId !== 'mine') {
-          const inFolder = state.recipeFolders.some(rf => rf.recipe_id === r.id && rf.folder_id === state.activeFolderId);
-          if (!inFolder) return false;
-        }
-
-        if (maxTime !== 'all' && Number(r.cook_time_min) > Number(maxTime)) return false;
-
-        if (q) {
-          const inTitle = (r.title || '').toLowerCase().includes(q);
-          const inIngs = (r.ingredients || []).some(i => (i.name || '').toLowerCase().includes(q));
-          if (!inTitle && !inIngs) return false;
-        }
-        return true;
-      });
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="empty-state">У цій категорії поки немає страв. Натисніть «➕ Додати», щоб створити першу!</div>`;
-        return;
-      }
-
-      listEl.innerHTML = filtered.map(r => `
-        <article class="recipe-card" onclick="openRecipeDetails('${r.id}')">
-          <div class="recipe-top">
-            <div class="recipe-emoji">${r.emoji || '🍲'}</div>
-            <div class="recipe-info">
-              <h3 class="recipe-title">${escapeHtml(r.title)}</h3>
-              <p class="recipe-desc">${escapeHtml(r.description || 'Домашній перевірений рецепт')}</p>
-              <div class="recipe-tags">
-                <span class="tag">⏱ ${r.cook_time_min || 25} хв</span>
-                <span class="tag">👥 ${r.base_servings || 2} порц.</span>
-                <span class="tag author">👨‍🍳 ${escapeHtml(r.author_name || 'Кухар')}</span>
-              </div>
-            </div>
-          </div>
-          <div class="recipe-actions" onclick="event.stopPropagation()">
-            <button class="btn btn-primary btn-sm" onclick="cookThisRecipe('${r.id}', ${r.base_servings || 2})">
-              🔥 Готуємо це!
-            </button>
-            <button class="btn btn-secondary btn-sm" onclick="openRecipeDetails('${r.id}')">
-              Рецепт
-            </button>
-          </div>
-        </article>
-      `).join('');
-    }
-
-    function openRecipeDetails(recipeId) {
-      const r = state.recipes.find(item => String(item.id) === String(recipeId));
-      if (!r) return;
-
-      const ings = Array.isArray(r.ingredients) ? r.ingredients : [];
-      const steps = Array.isArray(r.steps) ? r.steps : [];
-
-      document.getElementById('recipeModalContent').innerHTML = `
-        <div class="modal-head">
-          <h2>${r.emoji || '🍲'} ${escapeHtml(r.title)}</h2>
-          <button class="btn-icon" onclick="closeModal('recipeModal')">✕</button>
-        </div>
-        <p style="font-size:13px;color:var(--text-muted);margin-top:0;">${escapeHtml(r.description || '')}</p>
-        <div class="recipe-tags" style="margin-bottom:14px;">
-          <span class="tag">⏱ ${r.cook_time_min || 25} хв</span>
-          <span class="tag">👥 ${r.base_servings || 2} порції</span>
-          <span class="tag author">👨‍🍳 ${escapeHtml(r.author_name || 'Кухар')}</span>
-        </div>
-
-        <h3 style="margin:0 0 8px 0;font-size:15px;">🥕 Інгредієнти</h3>
-        <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:14px;">
-          ${ings.length ? ings.map(i => `
-            <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:14px;">
-              <span>${escapeHtml(i.name)}</span>
-              <strong>${i.amount || ''} ${escapeHtml(i.unit || '')}</strong>
-            </div>
-          `).join('') : '<div class="table-item-meta">Інгредієнти не вказано</div>'}
-        </div>
-
-        <h3 style="margin:0 0 8px 0;font-size:15px;">👨‍🍳 Кроки приготування</h3>
-        <ol style="padding-left:20px;margin:0 0 16px 0;font-size:14px;">
-          ${steps.length ? steps.map(s => `<li style="margin-bottom:8px;">${escapeHtml(s)}</li>`).join('') : '<li>Приготуйте за смаком.</li>'}
-        </ol>
-
-        <button class="btn btn-primary" style="width:100%;" onclick="cookThisRecipe('${r.id}', ${r.base_servings || 2}); closeModal('recipeModal');">
-          🔥 Готуємо це! (додати у стіл та покупки)
-        </button>
-      `;
-      openModal('recipeModal');
-    }
-
-    // ==========================================
-    // 6. СПІЛЬНИЙ СТІЛ ТА СПИСОК ПОКУПОК
-    // ==========================================
-    async function cookThisRecipe(recipeId, servings = 2) {
-      if (!state.room) {
-        showToast('Спільна кухня ще не готова');
-        return;
-      }
-      const recipe = state.recipes.find(r => String(r.id) === String(recipeId));
-      if (!recipe) return;
-
-      try {
-        await db.from('meal_plan').insert({
-          room_id: state.room.id,
-          recipe_id: recipe.id,
-          recipe_title: recipe.title,
-          recipe_emoji: recipe.emoji || '🍲',
-          servings,
-          added_by_id: currentUser.telegram_id,
-          added_by_name: currentUser.first_name
-        });
-
-        const ings = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
-        if (ings.length > 0) {
-          const shopRows = ings.map(ing => ({
-            room_id: state.room.id,
-            name: ing.name,
-            amount: Number(ing.amount) || 1,
-            unit: ing.unit || 'шт',
-            dept: ing.dept || 'Інше',
-            sources: [recipe.title],
-            added_by_name: currentUser.first_name,
-            is_checked: false
-          }));
-          await db.from('shopping_list').insert(shopRows);
-        }
-
-        showToast(`🍽 «${recipe.title}» у столі та покупках!`);
-        await loadAllData();
-      } catch (err) {
-        console.error(err);
-        showToast('Не вдалося додати до столу');
-      }
-    }
-
-    async function removeMealPlanItem(id) {
-      await db.from('meal_plan').delete().eq('id', id);
-      await loadAllData();
-    }
-
-    function renderSharedTable() {
-      const listEl = document.getElementById('sharedTableList');
-      const badge = document.getElementById('tableCountBadge');
-      badge.textContent = `${state.mealPlan.length} страв`;
-
-      if (!state.mealPlan.length) {
-        listEl.innerHTML = `<div class="table-item-meta">Поки порожньо. Оберіть страву нижче — і продукти одразу летять у покупки!</div>`;
-        return;
-      }
-
-      listEl.innerHTML = state.mealPlan.map(item => `
-        <div class="table-item">
-          <div>
-            <div><strong>${item.recipe_emoji || '🍲'} ${escapeHtml(item.recipe_title)}</strong> (${item.servings || 2} порц.)</div>
-            <div class="table-item-meta">Додав: ${escapeHtml(item.added_by_name || 'Учасник')}</div>
-          </div>
-          <button class="btn-icon" onclick="removeMealPlanItem('${item.id}')" title="Прибрати">✕</button>
-        </div>
-      `).join('');
-    }
-
-    async function addManualShoppingItem() {
-      if (!state.room) return;
-      const nameInput = document.getElementById('quickShopName');
-      const qtyInput = document.getElementById('quickShopQty');
-      const name = nameInput.value.trim();
-      if (!name) return;
-
-      const rawQty = qtyInput.value.trim();
-      const parsedAmount = parseFloat(rawQty) || 1;
-      const parsedUnit = rawQty.replace(/[0-9.,\s]/g, '') || 'шт';
-
-      await db.from('shopping_list').insert({
-        room_id: state.room.id,
-        name,
-        amount: parsedAmount,
-        unit: parsedUnit,
-        dept: 'Інше',
-        sources: ['Вручну'],
-        added_by_name: currentUser.first_name,
-        is_checked: false
-      });
-
-      nameInput.value = '';
-      qtyInput.value = '';
-      showToast(`Додано: ${name}`);
-      await loadAllData();
-    }
-
-    async function toggleShoppingItem(id, currentState) {
-      await db.from('shopping_list').update({ is_checked: !currentState }).eq('id', id);
-      await loadAllData();
-    }
-
-    async function clearCheckedShopping() {
-      if (!state.room) return;
-      await db.from('shopping_list').delete().eq('room_id', state.room.id).eq('is_checked', true);
-      showToast('Куплені товари прибрано');
-      await loadAllData();
-    }
-
-    function renderShoppingList() {
-      const container = document.getElementById('shoppingContainer');
-      if (!state.shoppingList.length) {
-        container.innerHTML = `<div class="empty-state">Список покупок порожній. Натисніть «🔥 Готуємо це!» на будь-якій страві.</div>`;
-        return;
-      }
-
-      const grouped = {};
-      state.shoppingList.forEach(item => {
-        const dept = item.dept || 'Інше';
-        if (!grouped[dept]) grouped[dept] = [];
-        grouped[dept].push(item);
-      });
-
-      container.innerHTML = Object.entries(grouped).map(([dept, items]) => `
-        <div class="dept-group">
-          <div class="dept-title">${escapeHtml(dept)}</div>
-          ${items.map(it => `
-            <div class="shop-item ${it.is_checked ? 'checked' : ''}" onclick="toggleShoppingItem('${it.id}', ${Boolean(it.is_checked)})">
-              <div class="checkbox">${it.is_checked ? '✓' : ''}</div>
-              <div class="shop-details">
-                <div class="shop-name">${escapeHtml(it.name)} — ${it.amount || ''} ${escapeHtml(it.unit || '')}</div>
-                <div class="shop-sub">${Array.isArray(it.sources) && it.sources.length ? 'З: ' + it.sources.join(', ') : ''}</div>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `).join('');
-    }
-
-    function updateShopBadge() {
-      const badge = document.getElementById('shopBadge');
-      const unbought = state.shoppingList.filter(i => !i.is_checked).length;
-      if (unbought > 0) {
-        badge.textContent = unbought;
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
-    }
-
-    // ==========================================
-    // 7. СТВОРЕННЯ РЕЦЕПТІВ, ПАПОК ТА ШІ-ІМПОРТ
-    // ==========================================
-    function openCreateModal() {
-      document.getElementById('newTitle').value = '';
-      document.getElementById('newDesc').value = '';
-      document.getElementById('newSteps').value = '';
-      document.getElementById('aiSourceInput').value = '';
-      document.getElementById('ingredientsInputs').innerHTML = '';
-      addIngredientRow();
-      addIngredientRow();
-
-      const folderBox = document.getElementById('newRecipeFoldersCheckboxes');
-      folderBox.innerHTML = state.folders.length
-        ? state.folders.map(f => `
-            <label class="folder-chip" style="cursor:pointer;">
-              <input type="checkbox" class="new-recipe-folder" value="${f.id}" />
-              ${f.emoji || '📁'} ${escapeHtml(f.title)}
-            </label>
-          `).join('')
-        : '<span class="table-item-meta">Можна створити папку на головному екрані</span>';
-
-      openModal('createModal');
-    }
-
-    function addIngredientRow(name = '', amount = '', unit = 'г', dept = 'Бакалія') {
-      const wrap = document.getElementById('ingredientsInputs');
-      const row = document.createElement('div');
-      row.className = 'ing-row';
-      row.innerHTML = `
-        <input class="input ing-name" placeholder="Продукт" value="${escapeHtml(name)}" />
-        <input class="input ing-amt" type="number" step="any" placeholder="К-сть" value="${escapeHtml(String(amount))}" />
-        <input class="input ing-unit" placeholder="Од." value="${escapeHtml(unit)}" />
-        <button type="button" class="btn-icon" onclick="this.parentElement.remove()">✕</button>
-      `;
-      wrap.appendChild(row);
-    }
-
-    function runAiImport() {
-      const raw = document.getElementById('aiSourceInput').value.trim();
-      if (!raw) {
-        showToast('Вставте посилання або текст рецепта');
-        return;
-      }
-
-      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const firstLine = lines.find(l => !l.startsWith('http')) || 'Рецепт із відео';
-      document.getElementById('newTitle').value = firstLine.slice(0, 60);
-      document.getElementById('newDesc').value = raw.startsWith('http') ? `Імпортовано з ${raw}` : lines.slice(0, 2).join(' ');
-
-      const stepLines = lines.filter(l => !l.startsWith('http')).slice(1);
-      if (stepLines.length) {
-        document.getElementById('newSteps').value = stepLines.join('\n');
-      }
-      showToast('✨ Чернетку заповнено — перевірте поля і збережіть');
-    }
-
-    async function saveNewRecipe() {
-      const title = document.getElementById('newTitle').value.trim();
-      if (!title) {
-        showToast('Вкажіть назву страви');
-        return;
-      }
-
-      const ingRows = [...document.querySelectorAll('#ingredientsInputs .ing-row')];
-      const ingredients = ingRows
-        .map(row => ({
-          name: row.querySelector('.ing-name').value.trim(),
-          amount: parseFloat(row.querySelector('.ing-amt').value) || 1,
-          unit: row.querySelector('.ing-unit').value.trim() || 'шт',
-          dept: 'Бакалія'
-        }))
-        .filter(i => i.name);
-
-      const steps = document.getElementById('newSteps').value
-        .split(/\r?\n/)
-        .map(s => s.replace(/^\d+[\).\s-]+/, '').trim())
-        .filter(Boolean);
-
-      const payload = {
-        author_id: currentUser.telegram_id,
-        author_name: currentUser.first_name,
-        title,
-        description: document.getElementById('newDesc').value.trim(),
-        emoji: document.getElementById('newEmoji').value.trim() || '🍲',
-        cook_time_min: parseInt(document.getElementById('newTime').value, 10) || 25,
-        base_servings: parseInt(document.getElementById('newServings').value, 10) || 2,
-        is_public: document.getElementById('newIsPublic').checked,
-        ingredients,
-        steps
-      };
-
-      const { data: created, error } = await db.from('recipes').insert(payload).select().single();
-      if (error || !created) {
-        showToast('Помилка збереження рецепта');
-        return;
-      }
-
-      const selectedFolderIds = [...document.querySelectorAll('.new-recipe-folder:checked')].map(cb => cb.value);
-      if (selectedFolderIds.length) {
-        await db.from('recipe_folders').insert(
-          selectedFolderIds.map(folder_id => ({ recipe_id: created.id, folder_id }))
-        );
-      }
-
-      closeModal('createModal');
-      showToast('✅ Рецепт збережено!');
-      await loadAllData();
-    }
-
-    function openFolderModal() {
-      document.getElementById('folderTitle').value = '';
-      openModal('folderModal');
-    }
-
-    async function createFolder() {
-      const title = document.getElementById('folderTitle').value.trim();
-      const emoji = document.getElementById('folderEmoji').value.trim() || '📁';
-      if (!title) return;
-
-      const { error } = await db.from('folders').insert({
-        user_id: currentUser.telegram_id,
-        title,
-        emoji,
-        is_public: true
-      });
-
-      if (error) {
-        showToast('Не вдалося створити папку');
-        return;
-      }
-      closeModal('folderModal');
-      showToast('📁 Папку створено');
-      await loadAllData();
-    }
-
-    // ==========================================
-    // 8. СПІЛЬНА КУХНЯ ТА СПІЛЬНОТА
-    // ==========================================
-    function openRoomModal() {
-      openModal('roomModal');
-    }
-
-    function copyInviteCode() {
-      const code = document.getElementById('myInviteCode').textContent;
-      if (!code || code === '—') return;
-      navigator.clipboard?.writeText(code);
-      showToast(`Код ${code} скопійовано`);
-    }
-
-    async function joinRoomByCode() {
-      const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
-      if (!code) return;
-
-      const { data: room } = await db.from('rooms').select('*').eq('invite_code', code).single();
-      if (!room) {
-        showToast('Кімнату з таким кодом не знайдено');
-        return;
-      }
-
-      await db.from('room_members').upsert({
-        room_id: room.id,
-        telegram_id: currentUser.telegram_id
-      }, { onConflict: 'room_id,telegram_id' });
-
-      document.getElementById('joinCodeInput').value = '';
-      closeModal('roomModal');
-      showToast(`Ви приєдналися до «${room.name}»`);
-      await initApp();
-    }
-
-    function renderUsers() {
-      const q = (document.getElementById('userSearchInput')?.value || '').trim().toLowerCase();
-      const el = document.getElementById('usersList');
-      const list = state.users.filter(u => {
-        if (Number(u.telegram_id) === Number(currentUser.telegram_id)) return false;
-        if (!q) return true;
-        return (u.first_name || '').toLowerCase().includes(q) || (u.username || '').toLowerCase().includes(q);
-      });
-
-      if (!list.length) {
-        el.innerHTML = `<div class="empty-state">Поки що інших учасників не знайдено. Запросіть родину чи друзів!</div>`;
-        return;
-      }
-
-      el.innerHTML = list.map(u => {
-        const isFollowing = state.followingIds.has(u.telegram_id);
-        return `
-          <div class="user-card">
-            <div class="user-left">
-              <div class="user-ava">👨‍🍳</div>
-              <div>
-                <div style="font-weight:700;font-size:14px;">${escapeHtml(u.first_name || 'Користувач')}</div>
-                <div class="table-item-meta">${u.username ? '@' + escapeHtml(u.username) : 'Telegram'}</div>
-              </div>
-            </div>
-            <button class="btn btn-sm ${isFollowing ? 'btn-secondary' : 'btn-primary'}" onclick="toggleFollow(${u.telegram_id})">
-              ${isFollowing ? 'Підписані' : '+ Підписатися'}
-            </button>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function toggleFollow(targetId) {
-      if (state.followingIds.has(targetId)) {
-        await db.from('follows').delete().eq('follower_id', currentUser.telegram_id).eq('following_id', targetId);
-      } else {
-        await db.from('follows').insert({ follower_id: currentUser.telegram_id, following_id: targetId });
-      }
-      await loadAllData();
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-
-    initApp();
-  </script>
-</body>
-</html>
+      color: var(--text-
