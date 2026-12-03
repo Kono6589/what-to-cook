@@ -74,6 +74,12 @@ ${source.trim()}${fetchedSnippet}`;
     );
 
     const geminiData = await geminiRes.json();
+    if (!geminiRes.ok) {
+      return res.status(geminiRes.status).json({
+        error: geminiData?.error?.message || 'Gemini API request failed'
+      });
+    }
+
     const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
     const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
     const parsed = JSON.parse(cleaned);
