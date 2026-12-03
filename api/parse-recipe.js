@@ -13,19 +13,19 @@ export default async function handler(req, res) {
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: 'Не додано GEMINI_API_KEY на Vercel' });
+    return res.status(400).json({ error: 'Не знайдено GEMINI_API_KEY на Vercel' });
   }
 
   const { source } = req.body || {};
   if (!source || typeof source !== 'string' || !source.trim()) {
-    return res.status(400).json({ error: 'Порожнє поле вводу' });
+    return res.status(400).json({ error: 'Порожній текст або посилання' });
   }
 
   let fetchedSnippet = '';
   const urlMatch = source.trim().match(/https?:\/\/\S+/i);
   if (urlMatch) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
+    const timer = setTimeout(() => controller.abort(), 3500);
     try {
       const pageRes = await fetch(urlMatch[0], {
         headers: { 'User-Agent': 'Mozilla/5.0' },
@@ -36,15 +36,14 @@ export default async function handler(req, res) {
         const ogTitle = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)?.[1] || '';
         const ogDesc = html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i)?.[1] || '';
         if (ogTitle || ogDesc) {
-          fetchedSnippet = `\nДані зі сторінки:\nTitle: ${ogTitle}\nDescription: ${ogDesc}`;
+          fetchedSnippet = `\nМетадані сторінки:\nTitle: ${ogTitle}\nDescription: ${ogDesc}`;
         }
       }
     } catch (_) {}
     clearTimeout(timer);
   }
 
-  const prompt = `Ти помічник кулінарного додатка. Перетвори текст або посилання на рецепт українською мовою.
-Поверни ТІЛЬКИ валідний JSON без markdown-блоків \`\`\` і без зайвого тексту:
+  const prompt = `Ти кулінарний помічник. Сформуй рецепт українською мовою у вигляді чистого JSON без markdown-блоків:
 {
   "title": "Назва страви",
   "emoji": "🍲",
@@ -55,69 +54,93 @@ export default async function handler(req, res) {
     { "name": "Продукт", "amount": "200", "unit": "г", "dept": "Бакалія" }
   ],
   "steps": [
-    "Перший крок приготування",
-    "Другий крок приготування"
+    "Крок 1",
+    "Крок 2"
   ]
 }
-Для поля dept обирай з: "Овочі та фрукти", "М’ясо та ковбаси", "Молочне та яйця", "Бакалія", "Спеції та соуси", "Інше". Якщо за посиланням немає повного тексту рецепта, склади найімовірніший базовий рецепт за назвою чи описом.
+dept має бути одним із: "Овочі та фрукти", "М’ясо та ковбаси", "Молочне та яйця", "Бакалія", "Спеції та соуси", "Інше". Якщо за посиланням немає повного тексту рецепта, склади базовий рецепт за назвою чи описом.
 
 Вхідні дані:
 ${source.trim()}${fetchedSnippet}`;
 
-  async function callModel(modelName) {
-    const cleanModel = modelName.replace(/^models\//, '');
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${cleanModel}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }]
-        })
-      }
+  try {
+    const listRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+    );
+    const listData = await listRes.json();
+
+    if (!listRes.ok) {
+      return res.status(400).json({
+        error: `ListModels: ${listData?.error?.message || listRes.status}`
+      });
+    }
+
+    const models = Array.isArray(listData.models) ? listData.models : [];
+    const usable = models.filter(
+      m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent')
     );
 
-    const geminiData = await geminiRes.json();
-    if (!geminiRes.ok) {
-      throw new Error(geminiData?.error?.message || `Gemini HTTP ${geminiRes.status}`);
+    // Беремо доступні моделі у зручному порядку (flash спочатку)
+    const candidates = [
+      ...usable.filter(m => /flash/i.test(m.name)),
+      ...usable.filter(m => !/flash/i.test(m.name))
+    ];
+
+    if (!candidates.length) {
+      return res.status(400).json({ error: 'Для ключа немає моделей із generateContent' });
     }
 
-    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-    const cleaned = (jsonMatch ? jsonMatch[0] : rawText)
-      .replace(/^```json\s*/i, '')
-      .replace(/```\s*$/i, '')
-      .trim();
+    const errors = [];
 
-    const parsed = JSON.parse(cleaned);
-    if (!parsed.title) {
-      throw new Error('ШІ не повернув назву страви');
-    }
-    return parsed;
-  }
+    for (const m of candidates.slice(0, 4)) {
+      const modelName = m.name.replace(/^models\//, '');
+      const genRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }]
+          })
+        }
+      );
 
-  try {
-    try {
-      const parsed = await callModel('gemini-3.8-flash');
-      return res.status(200).json(parsed);
-    } catch (_) {
-      const listRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
-      );
-      const listData = await listRes.json();
-      const models = Array.isArray(listData.models) ? listData.models : [];
-      const fallbackModel = models.find(
-        m => Array.isArray(m.supportedGenerationMethods) &&
-          m.supportedGenerationMethods.includes('generateContent') &&
-          /flash/i.test(m.name)
-      );
-      if (!fallbackModel?.name) {
-        throw new Error('Не знайдено доступної моделі Gemini');
+      const genData = await genRes.json();
+      if (!genRes.ok) {
+        errors.push(`${modelName}: ${genData?.error?.message || genRes.status}`);
+        continue;
       }
-      const parsed = await callModel(fallbackModel.name);
-      return res.status(200).json(parsed);
+
+      const rawText = genData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const match = rawText.match(/\{[\s\S]*\}/);
+      const jsonStr = (match ? match[0] : rawText)
+        .replace(/^```json\s*/i, '')
+        .replace(/```\s*$/i, '')
+        .trim();
+
+      try {
+        const parsed = JSON.parse(jsonStr);
+        if (parsed && parsed.title) {
+          return res.status(200).json({
+            title: String(parsed.title),
+            emoji: parsed.emoji ? String(parsed.emoji) : '🍲',
+            cook_time_min: Number(parsed.cook_time_min) || 30,
+            base_servings: Number(parsed.base_servings) || 2,
+            description: parsed.description ? String(parsed.description) : '',
+            ingredients: Array.isArray(parsed.ingredients) ? parsed.ingredients : [],
+            steps: Array.isArray(parsed.steps) ? parsed.steps : []
+          });
+        }
+        errors.push(`${modelName}: порожній title`);
+      } catch (parseErr) {
+        errors.push(`${modelName}: невалідний JSON (${parseErr.message})`);
+      }
     }
+
+    return res.status(400).json({
+      error: errors.join(' | ') || 'Не вдалося розпізнати рецепт'
+    });
   } catch (err) {
-    return res.status(500).json({ error: err.message || 'Помилка розбору відповіді ШІ' });
+    return res.status(400).json({ error: err.message || 'Помилка сервера' });
   }
 }
