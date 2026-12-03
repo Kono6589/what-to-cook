@@ -829,11 +829,15 @@
 
     function subscribeRealtime() {
       if (!state.room) return;
-      db.channel('kitchen-sync')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_plan' }, () => loadAllData())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_list' }, () => loadAllData())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'recipes' }, () => loadAllData())
-        .subscribe();
+      try {
+        db.channel('kitchen-sync-' + state.room.id)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_plan' }, () => loadAllData())
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_list' }, () => loadAllData())
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'recipes' }, () => loadAllData())
+          .subscribe();
+      } catch (err) {
+        console.warn('Realtime skipped:', err);
+      }
     }
 
     // ==========================================
