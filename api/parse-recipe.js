@@ -21,47 +21,69 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Порожній текст або посилання' });
   }
 
+  const trimmedSource = source.trim();
   let fetchedSnippet = '';
-  const urlMatch = source.trim().match(/https?:\/\/\S+/i);
+  const urlMatch = trimmedSource.match(/https?:\/\/\S+/i);
+
   if (urlMatch) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
+    const timer = setTimeout(() => controller.abort(), 4000);
     try {
       const pageRes = await fetch(urlMatch[0], {
-        headers: { 'User-Agent': 'Mozilla/5.0' },
+        redirect: 'follow',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+          'Accept-Language': 'uk-UA,uk;q=0.9,en;q=0.8'
+        },
         signal: controller.signal
       });
       if (pageRes.ok) {
         const html = await pageRes.text();
-        const ogTitle = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)?.[1] || '';
-        const ogDesc = html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i)?.[1] || '';
-        if (ogTitle || ogDesc) {
-          fetchedSnippet = `\nМетадані сторінки:\nTitle: ${ogTitle}\nDescription: ${ogDesc}`;
+        const pageTitle = html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim() || '';
+        const ogTitle = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)?.[1]?.trim() || '';
+        const ogDesc = html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i)?.[1]?.trim() || '';
+        const metaDesc = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i)?.[1]?.trim() || '';
+
+        const parts = [pageTitle, ogTitle, ogDesc, metaDesc].filter(Boolean);
+        if (parts.length) {
+          fetchedSnippet = `\nДані зі сторінки:\n${[...new Set(parts)].join('\n')}`;
         }
       }
     } catch (_) {}
     clearTimeout(timer);
   }
 
-  const prompt = `Ти кулінарний помічник. Сформуй рецепт українською мовою у вигляді чистого JSON без markdown-блоків:
+  const hasEnoughText =
+    trimmedSource.replace(/https?:\/\/\S+/gi, '').trim().length >= 15 ||
+    fetchedSnippet.trim().length > 25;
+
+  if (!hasEnoughText) {
+    return res.status(400).json({
+      error: 'Посилання не містить тексту рецепта. Скопіюйте опис/інгредієнти під відео і вставте сюди.'
+    });
+  }
+
+  const prompt = `Ти помічник кулінарного додатка. Розпізнай рецепт ВИКЛЮЧНО з наданого тексту або метаданих сторінки українською мовою.
+НЕ ВИГАДУЙ страву, інгредієнти чи кроки, яких немає у вхідних даних. Якщо у тексті немає чіткого рецепта, поверни JSON {"error": "У тексті недостатньо даних про рецепт"}.
+
+Якщо рецепт є, поверни ТІЛЬКИ валідний JSON без markdown-блоків \`\`\` і без зайвого тексту:
 {
-  "title": "Назва страви",
+  "title": "Точна назва страви з тексту",
   "emoji": "🍲",
   "cook_time_min": 30,
   "base_servings": 2,
-  "description": "Короткий опис страви",
+  "description": "Короткий опис на основі тексту",
   "ingredients": [
-    { "name": "Продукт", "amount": "200", "unit": "г", "dept": "Бакалія" }
+    { "name": "Продукт з тексту", "amount": "200", "unit": "г", "dept": "Бакалія" }
   ],
   "steps": [
-    "Крок 1",
-    "Крок 2"
+    "Крок з тексту"
   ]
 }
-dept має бути одним із: "Овочі та фрукти", "М’ясо та ковбаси", "Молочне та яйця", "Бакалія", "Спеції та соуси", "Інше". Якщо за посиланням немає повного тексту рецепта, склади базовий рецепт за назвою чи описом.
+dept обирай з: "Овочі та фрукти", "М’ясо та ковбаси", "Молочне та яйця", "Бакалія", "Спеції та соуси", "Інше".
 
 Вхідні дані:
-${source.trim()}${fetchedSnippet}`;
+${trimmedSource}${fetchedSnippet}`;
 
   try {
     const listRes = await fetch(
@@ -80,7 +102,6 @@ ${source.trim()}${fetchedSnippet}`;
       m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent')
     );
 
-    // Беремо доступні моделі у зручному порядку (flash спочатку)
     const candidates = [
       ...usable.filter(m => /flash/i.test(m.name)),
       ...usable.filter(m => !/flash/i.test(m.name))
@@ -100,7 +121,8 @@ ${source.trim()}${fetchedSnippet}`;
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }]
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.1 }
           })
         }
       );
@@ -120,6 +142,9 @@ ${source.trim()}${fetchedSnippet}`;
 
       try {
         const parsed = JSON.parse(jsonStr);
+        if (parsed?.error) {
+          return res.status(400).json({ error: String(parsed.error) });
+        }
         if (parsed && parsed.title) {
           return res.status(200).json({
             title: String(parsed.title),
