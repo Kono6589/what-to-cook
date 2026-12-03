@@ -37,8 +37,9 @@ export default async function handler(req, res) {
     } catch (_) {}
   }
 
-  const prompt = `Ти помічник кулінарного додатка. Перетвори вхідний текст або посилання на рецепт українською мовою у валідний JSON без markdown-блоків.
-Поверни об'єкт строго такої структури:
+  const prompt = `Ти помічник кулінарного додатка. Перетвори вхідний текст або посилання на рецепт українською мовою.
+Поверни ТІЛЬКИ валідний JSON без markdown-блоків \`\`\` і без зайвого тексту до чи після JSON.
+Строга структура:
 {
   "title": "Назва страви",
   "emoji": "🍲",
@@ -59,7 +60,6 @@ export default async function handler(req, res) {
 ${source.trim()}${fetchedSnippet}`;
 
   try {
-    // 1. Отримуємо список моделей, доступних для ключа
     const listRes = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
     );
@@ -76,48 +76,57 @@ ${source.trim()}${fetchedSnippet}`;
       m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent')
     );
 
-    // Пріоритет: спочатку flash-моделі, потім будь-яка доступна generateContent-модель
-    const preferred =
-      supported.find(m => /flash/i.test(m.name)) ||
-      supported[0];
+    const ordered = [
+      ...supported.filter(m => /flash/i.test(m.name)),
+      ...supported.filter(m => !/flash/i.test(m.name))
+    ];
 
-    if (!preferred?.name) {
-      return res.status(404).json({ error: 'No Gemini model with generateContent found for this API key' });
+    if (!ordered.length) {
+      return res.status(404).json({ error: 'No Gemini model with generateContent found' });
     }
 
-    const modelPath = preferred.name.startsWith('models/') ? preferred.name : `models/${preferred.name}`;
+    let lastError = 'AI parse error';
 
-    // 2. Викликаємо знайдену модель
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/${modelPath}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json'
+    for (const m of ordered) {
+      const modelPath = m.name.startsWith('models/') ? m.name : `models/${m.name}`;
+      try {
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/${modelPath}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }]
+            })
           }
-        })
+        );
+
+        const geminiData = await geminiRes.json();
+        if (!geminiRes.ok) {
+          lastError = geminiData?.error?.message || `HTTP ${geminiRes.status}`;
+          continue;
+        }
+
+        const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        const cleaned = (jsonMatch ? jsonMatch[0] : rawText)
+          .replace(/^```json\s*/i, '')
+          .replace(/```\s*$/i, '')
+          .trim();
+
+        const parsed = JSON.parse(cleaned);
+        if (!parsed.title) {
+          lastError = 'Could not extract recipe title';
+          continue;
+        }
+
+        return res.status(200).json(parsed);
+      } catch (err) {
+        lastError = err.message || 'AI parse error';
       }
-    );
-
-    const geminiData = await geminiRes.json();
-    if (!geminiRes.ok) {
-      return res.status(geminiRes.status).json({
-        error: geminiData?.error?.message || 'Gemini API request failed'
-      });
     }
 
-    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-    const parsed = JSON.parse(cleaned);
-
-    if (!parsed.title) {
-      return res.status(422).json({ error: 'Could not extract recipe title' });
-    }
-
-    return res.status(200).json(parsed);
+    return res.status(500).json({ error: lastError });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'AI parse error' });
   }
