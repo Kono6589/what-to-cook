@@ -64,9 +64,10 @@ export default async function handler(req, res) {
 Вхідні дані:
 ${source.trim()}${fetchedSnippet}`;
 
-  try {
+  async function callModel(modelName) {
+    const cleanModel = modelName.replace(/^models\//, '');
     const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${cleanModel}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -78,9 +79,7 @@ ${source.trim()}${fetchedSnippet}`;
 
     const geminiData = await geminiRes.json();
     if (!geminiRes.ok) {
-      return res.status(geminiRes.status).json({
-        error: geminiData?.error?.message || `Gemini HTTP ${geminiRes.status}`
-      });
+      throw new Error(geminiData?.error?.message || `Gemini HTTP ${geminiRes.status}`);
     }
 
     const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
@@ -92,10 +91,32 @@ ${source.trim()}${fetchedSnippet}`;
 
     const parsed = JSON.parse(cleaned);
     if (!parsed.title) {
-      return res.status(422).json({ error: 'ШІ не повернув назву страви' });
+      throw new Error('ШІ не повернув назву страви');
     }
+    return parsed;
+  }
 
-    return res.status(200).json(parsed);
+  try {
+    try {
+      const parsed = await callModel('gemini-3.8-flash');
+      return res.status(200).json(parsed);
+    } catch (_) {
+      const listRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+      );
+      const listData = await listRes.json();
+      const models = Array.isArray(listData.models) ? listData.models : [];
+      const fallbackModel = models.find(
+        m => Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes('generateContent') &&
+          /flash/i.test(m.name)
+      );
+      if (!fallbackModel?.name) {
+        throw new Error('Не знайдено доступної моделі Gemini');
+      }
+      const parsed = await callModel(fallbackModel.name);
+      return res.status(200).json(parsed);
+    }
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Помилка розбору відповіді ШІ' });
   }
